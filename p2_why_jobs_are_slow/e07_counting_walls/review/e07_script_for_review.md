@@ -1,6 +1,6 @@
 # Episode 7: Counting Walls · script for review
 
-Draft 3, revised after the second review, of draft 2 (see review/e07_review_report_2.md): for the owner's review. Not voiced.
+Script approved by the owner on 28 Nov 2026 (draft 3, revised after two second-model reviews; see review/e07_review_report.md and review/e07_review_report_2.md). Not yet voiced.
 
 8 scenes, 15 clips, 508 words. Every number comes from `e07_numbers.json`.
 

@@ -2,7 +2,7 @@
 
 Module M7 of the series blueprint: reading a job's cost from its code, by counting its walls. It opens Part II.
 
-**Status: draft 3 of the script, revised after two second-model reviews (`review/e07_review_report.md` on draft 1, `review/e07_review_report_2.md` on draft 2); for the owner's review. Not voiced.**
+**Status: script approved by the owner on 28 November 2026 (draft 3, after two second-model reviews: `review/e07_review_report.md` on draft 1, `review/e07_review_report_2.md` on draft 2). Voice and scenes next.**
 
 | File | What it is |
 | --- | --- |

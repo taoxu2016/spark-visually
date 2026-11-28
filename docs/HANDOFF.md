@@ -7,13 +7,11 @@ For the next working session (written 28 November 2026). Read this, then `README
 - **Part I (Episodes 1 to 6) is complete** and merged into `main`. Every episode was reviewed by a second model; all
   findings were fixed; the owner approved every script and cut. The cuts are on the
   [Review cuts](https://github.com/taoxu2016/spark-visually/releases/tag/review-cuts) release.
-- **Episode 7, Counting Walls** (Part II, blueprint M7) is
-  [pull request #2](https://github.com/taoxu2016/spark-visually/pull/2), branch `episode-7`: numbers (28 of 28
-  checks), script **draft 3, approved** (after two second-model reviews; both reports in its `review/` folder), voiced,
-  scenes in `episode/episode07.py`, and the first 720p cut on the Review cuts release. S05's Photon caption (on screen,
-  not spoken) still needs the exact line from a run on Photon compute; then rebuild the cut. **Next step: the owner's
-  approval of the cut**, then merge.
-- Then Episode 8, **Send the small table** (M8), and on through the blueprint.
+- **Episode 7, Counting Walls** (Part II, blueprint M7) is complete and merged into `main` (pull request #2): numbers
+  (28 checks), script draft 3 after two second-model reviews, voice and scenes; the owner approved the script and
+  the cut (3:20, on the Review cuts release). One loose end: S05's Photon caption (on screen, not spoken) awaits the
+  exact line from a run on Photon compute; then rebuild and republish the cut.
+- **Next: Episode 8, Send the small table** (M8, branch `episode-8`), and on through the blueprint.
 
 ## How an episode is made (the loop that worked)
 

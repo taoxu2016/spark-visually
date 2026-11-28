@@ -114,7 +114,7 @@ def build(ep: Path) -> Path:
                                sources=B.get("sources", "from Spark's own `explain()` output and event log"),
                                stage=B.get("stage", "before the series' owner\nreviews it."))]
     out += ["## The episode", "",
-            f"Part I, Episode {narr['episode']}: *{narr['title']}* ({narr['subtitle']}), module {B['module']}.", "",
+            f"{narr['arc'].split(' · ')[0]}, Episode {narr['episode']}: *{narr['title']}* ({narr['subtitle']}), module {B['module']}.", "",
             f"- **Question:** {B['question']}", f"- **Learning objective:** {B['objective']}",
             f"- **Core concept:** {B['core_concept']}", "",
             "### Misconceptions this episode targets", ""] + [f"- {m}" for m in B["misconceptions"]]

@@ -1,0 +1,487 @@
+{
+ "series": "Spark, Visually",
+ "part": "II · Why jobs are slow",
+ "episode": 8,
+ "title": "Send the Small Table",
+ "engine": {
+  "spark": "4.3.0",
+  "master": "local[8]",
+  "cpus": 1,
+  "settings": {
+   "spark.sql.adaptive.enabled": "true",
+   "spark.sql.shuffle.partitions": "200",
+   "spark.sql.autoBroadcastJoinThreshold": "10485760b",
+   "spark.driver.maxResultSize": "1g"
+  },
+  "note": "local mode: exact plans, walls, copies, jobs and rows; no durations"
+ },
+ "code_on_screen": [
+  "from pyspark.sql.functions import broadcast",
+  "merged = df.join(clinics.hint(\"merge\"), \"clinic\")",
+  "copied = df.join(broadcast(clinics), \"clinic\")",
+  "auto = df.join(clinics, \"clinic\")",
+  "auto.explain()",
+  "[q.collect() for q in (merged, copied, auto)]"
+ ],
+ "cast": {
+  "patients": 103,
+  "files": 4,
+  "seed": 2026
+ },
+ "clinics": [
+  {
+   "clinic": "Alder",
+   "region": "North",
+   "start": 1,
+   "end": 30
+  },
+  {
+   "clinic": "Birch",
+   "region": "North",
+   "start": 31,
+   "end": 60
+  },
+  {
+   "clinic": "Cedar",
+   "region": "East",
+   "start": 61,
+   "end": 80
+  },
+  {
+   "clinic": "Dune",
+   "region": "South",
+   "start": 81,
+   "end": 92
+  },
+  {
+   "clinic": "Elm",
+   "region": "West",
+   "start": 93,
+   "end": 103
+  }
+ ],
+ "trays": {
+  "0": {
+   "Alder": 9,
+   "Birch": 6,
+   "Cedar": 10,
+   "Dune": 2,
+   "Elm": 1
+  },
+  "1": {
+   "Alder": 5,
+   "Birch": 12,
+   "Cedar": 2,
+   "Dune": 3,
+   "Elm": 3
+  },
+  "2": {
+   "Alder": 8,
+   "Birch": 8,
+   "Cedar": 3,
+   "Dune": 3,
+   "Elm": 3
+  },
+  "3": {
+   "Alder": 8,
+   "Birch": 4,
+   "Cedar": 5,
+   "Dune": 4,
+   "Elm": 4
+  }
+ },
+ "plans_before_run": {
+  "merged": {
+   "join": [
+    "SortMergeJoin"
+   ],
+   "walls": [
+    "hashpartitioning(clinic#9, 200)",
+    "hashpartitioning(clinic#12, 200)"
+   ],
+   "copies": 0,
+   "sorts": 2,
+   "build": []
+  },
+  "copied": {
+   "join": [
+    "BroadcastHashJoin"
+   ],
+   "walls": [],
+   "copies": 1,
+   "sorts": 0,
+   "build": [
+    "Right"
+   ]
+  },
+  "auto": {
+   "join": [
+    "BroadcastHashJoin"
+   ],
+   "walls": [],
+   "copies": 1,
+   "sorts": 0,
+   "build": [
+    "Right"
+   ]
+  }
+ },
+ "explain_auto": "== Physical Plan ==\nAdaptiveSparkPlan isFinalPlan=false\n+- Project [clinic#9, patient#8, x#10, y#11, region#13, start#14, end#15]\n   +- BroadcastHashJoin [clinic#9], [clinic#12], Inner, BuildRight, false, false\n      :- Filter isnotnull(clinic#9)\n      :  +- FileScan parquet [patient#8,clinic#9,x#10,y#11] Batched: true, DataFilters: [isnotnull(clinic#9)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/sv_e08/cast], PartitionFilters: [], PushedFilters: [IsNotNull(clinic)], ReadSchema: struct<patient:int,clinic:string,x:int,y:int>\n      +- BroadcastExchange HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=243]\n         +- Filter isnotnull(clinic#12)\n            +- FileScan parquet [clinic#12,region#13,start#14,end#15] Batched: true, DataFilters: [isnotnull(clinic#12)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/sv_e08/clinics], PartitionFilters: [], PushedFilters: [IsNotNull(clinic)], ReadSchema: struct<clinic:string,region:string,start:int,end:int>",
+ "jobs": {
+  "merged": 3,
+  "copied": 2,
+  "auto": 2
+ },
+ "copy_stages": [
+  [
+   1,
+   5
+  ],
+  [
+   4,
+   103
+  ]
+ ],
+ "cast_moved": {
+  "merged": {
+   "join": [
+    "SortMergeJoin"
+   ],
+   "walls": [
+    {
+     "rows": 103,
+     "data_size": 4944,
+     "bytes_written": 2568
+    },
+    {
+     "rows": 5,
+     "data_size": 280,
+     "bytes_written": 450
+    }
+   ],
+   "copies": [],
+   "rows_out": 103
+  },
+  "copied": {
+   "join": [
+    "BroadcastHashJoin"
+   ],
+   "walls": [],
+   "copies": [
+    {
+     "rows": 5,
+     "hash_table_bytes": 2098176
+    }
+   ],
+   "rows_out": 103
+  },
+  "auto": {
+   "join": [
+    "BroadcastHashJoin"
+   ],
+   "walls": [],
+   "copies": [
+    {
+     "rows": 5,
+     "hash_table_bytes": 2098176
+    }
+   ],
+   "rows_out": 103
+  }
+ },
+ "estimates": {
+  "clinics": 1285,
+  "cast": 5628,
+  "big": 4279550,
+  "scores": 1945250
+ },
+ "files_on_disk": {
+  "clinics": 1285,
+  "cast": 5628,
+  "big": 4279550
+ },
+ "threshold": 10485760,
+ "full_outer": {
+  "code": "df.join(broadcast(clinics), \"clinic\", \"full\")",
+  "join": [
+   "SortMergeJoin"
+  ],
+  "walls": [
+   "hashpartitioning(clinic#9, 200)",
+   "hashpartitioning(clinic#12, 200)"
+  ],
+  "copies": 0,
+  "sorts": 2,
+  "build": []
+ },
+ "size_rule_off": {
+  "merged": [
+   "SortMergeJoin"
+  ],
+  "copied": [
+   "BroadcastHashJoin"
+  ],
+  "auto": [
+   "SortMergeJoin"
+  ]
+ },
+ "scale": 10000,
+ "big_moved": {
+  "merged": {
+   "join": [
+    "SortMergeJoin"
+   ],
+   "walls": [
+    {
+     "rows": 1030000,
+     "data_size": 49440000,
+     "bytes_written": 5436516
+    },
+    {
+     "rows": 5,
+     "data_size": 280,
+     "bytes_written": 450
+    }
+   ],
+   "copies": [],
+   "rows_out": 1030000
+  },
+  "copied": {
+   "join": [
+    "BroadcastHashJoin"
+   ],
+   "walls": [],
+   "copies": [
+    {
+     "rows": 5,
+     "hash_table_bytes": 2098176
+    }
+   ],
+   "rows_out": 1030000
+  }
+ },
+ "backfire": {
+  "code": "clinics.join(broadcast(big), \"clinic\")",
+  "plan": {
+   "join": [
+    "BroadcastHashJoin"
+   ],
+   "walls": [],
+   "copies": 1,
+   "sorts": 0,
+   "build": [
+    "Right"
+   ]
+  },
+  "moved": {
+   "join": [
+    "BroadcastHashJoin"
+   ],
+   "walls": [],
+   "copies": [
+    {
+     "rows": 1030000,
+     "hash_table_bytes": 125829120
+    }
+   ],
+   "rows_out": 1030000
+  },
+  "limited": {
+   "limit": "1m",
+   "error": "Total size of serialized results of 2 tasks (1567.4 KiB) is bigger than spark.driver.maxResultSize (1024.0 KiB)"
+  }
+ },
+ "scores": {
+  "code": [
+   "scores = big.select(\"patient\", (F.col(\"x\") + F.col(\"y\")).alias(\"score\"))",
+   "big.join(scores, \"patient\")"
+  ],
+  "plan": {
+   "join": [
+    "BroadcastHashJoin"
+   ],
+   "walls": [],
+   "copies": 1,
+   "sorts": 0,
+   "build": [
+    "Right"
+   ]
+  },
+  "moved": {
+   "join": [
+    "BroadcastHashJoin"
+   ],
+   "walls": [],
+   "copies": [
+    {
+     "rows": 1030000,
+     "hash_table_bytes": 41794432
+    }
+   ],
+   "rows_out": 1030000
+  }
+ },
+ "shuffle_hash": {
+  "code": "df.join(clinics.hint(\"shuffle_hash\"), \"clinic\")",
+  "join": [
+   "ShuffledHashJoin"
+  ],
+  "walls": [
+   "hashpartitioning(clinic#9, 200)",
+   "hashpartitioning(clinic#12, 200)"
+  ],
+  "copies": 0,
+  "sorts": 0,
+  "build": [
+   "Right"
+  ]
+ },
+ "range": {
+  "code": "df.join(clinics, df.patient.between(clinics.start, clinics.end))",
+  "join": [
+   "BroadcastNestedLoopJoin"
+  ],
+  "walls": [],
+  "copies": 1,
+  "sorts": 0,
+  "build": [
+   "Right"
+  ],
+  "pairs": 515
+ },
+ "connect": {
+  "merged": {
+   "join": [
+    "SortMergeJoin"
+   ],
+   "walls": 2,
+   "copies": 0
+  },
+  "copied": {
+   "join": [
+    "BroadcastHashJoin"
+   ],
+   "walls": 0,
+   "copies": 1
+  },
+  "auto": {
+   "join": [
+    "BroadcastHashJoin"
+   ],
+   "walls": 0,
+   "copies": 1
+  },
+  "rows": [
+   103,
+   103,
+   103
+  ]
+ },
+ "checks": [
+  {
+   "name": "pinned engine: Apache Spark 4.3.0",
+   "ok": true,
+   "detail": "4.3.0"
+  },
+  {
+   "name": "all three joins give every patient their clinic's region",
+   "ok": true,
+   "detail": "103 rows"
+  },
+  {
+   "name": "merged: a sort-merge join, with a wall on each side and both sides sorted",
+   "ok": true,
+   "detail": "{'join': ['SortMergeJoin'], 'walls': ['hashpartitioning(clinic#9, 200)', 'hashpartitioning(clinic#12, 200)'], 'copies': 0, 'sorts': 2, 'build': []}"
+  },
+  {
+   "name": "copied: a broadcast hash join that copies clinics (the right side); no wall",
+   "ok": true,
+   "detail": "{'join': ['BroadcastHashJoin'], 'walls': [], 'copies': 1, 'sorts': 0, 'build': ['Right']}"
+  },
+  {
+   "name": "auto: Spark chooses the broadcast hash join on its own",
+   "ok": true,
+   "detail": "{'join': ['BroadcastHashJoin'], 'walls': [], 'copies': 1, 'sorts': 0, 'build': ['Right']}"
+  },
+  {
+   "name": "auto.explain() prints the broadcast hash join and its BroadcastExchange",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "merged, run: the cast's 103 rows cross one wall and the clinics' 5 rows the other",
+   "ok": true,
+   "detail": "{'join': ['SortMergeJoin'], 'walls': [{'rows': 103, 'data_size': 4944, 'bytes_written': 2568}, {'rows': 5, 'data_size': 280, 'bytes_written': 450}], 'copies': [], 'rows_out': 103}"
+  },
+  {
+   "name": "copied, run: no row crosses a wall; the 5 clinic rows are collected and copied",
+   "ok": true,
+   "detail": "{'join': ['BroadcastHashJoin'], 'walls': [], 'copies': [{'rows': 5, 'hash_table_bytes': 2098176}], 'rows_out': 103}"
+  },
+  {
+   "name": "copied runs two jobs: one reads the 5 clinic rows for the copy, the other reads the cast's 103 rows",
+   "ok": true,
+   "detail": "{'merged': 3, 'copied': 2, 'auto': 2}, [(1, 5), (4, 103)]"
+  },
+  {
+   "name": "Spark's size estimate for clinics is its file's size, far under the broadcast threshold",
+   "ok": true,
+   "detail": "1285 bytes, threshold 10485760"
+  },
+  {
+   "name": "a hint overrides Spark's own choice: with the size rule off, auto deals both sides, copied still copies",
+   "ok": true,
+   "detail": "{'merged': ['SortMergeJoin'], 'copied': ['BroadcastHashJoin'], 'auto': ['SortMergeJoin']}"
+  },
+  {
+   "name": "a full outer join copies nothing, even when asked: both sides are dealt",
+   "ok": true,
+   "detail": "{'join': ['SortMergeJoin'], 'walls': ['hashpartitioning(clinic#9, 200)', 'hashpartitioning(clinic#12, 200)'], 'copies': 0, 'sorts': 2, 'build': []}"
+  },
+  {
+   "name": "at scale, merged deals all 1,030,000 rows across its wall, plus the 5 clinic rows",
+   "ok": true,
+   "detail": "{'join': ['SortMergeJoin'], 'walls': [{'rows': 1030000, 'data_size': 49440000, 'bytes_written': 5436516}, {'rows': 5, 'data_size': 280, 'bytes_written': 450}], 'copies': [], 'rows_out': 1030000}"
+  },
+  {
+   "name": "at scale, copied moves no row across a wall and copies the same 5 clinic rows",
+   "ok": true,
+   "detail": "{'join': ['BroadcastHashJoin'], 'walls': [], 'copies': [{'rows': 5, 'hash_table_bytes': 2098176}], 'rows_out': 1030000}"
+  },
+  {
+   "name": "backfire: broadcast() copies the big side, all 1,030,000 rows",
+   "ok": true,
+   "detail": "{'join': ['BroadcastHashJoin'], 'walls': [], 'copies': [{'rows': 1030000, 'hash_table_bytes': 125829120}], 'rows_out': 1030000}"
+  },
+  {
+   "name": "its hash table is far bigger in memory than Spark's estimate, which is the size on disk and under the threshold",
+   "ok": true,
+   "detail": "hash table 125829120, estimate 4279550"
+  },
+  {
+   "name": "with spark.driver.maxResultSize at 1 MB, the copy fails as the driver collects it",
+   "ok": true,
+   "detail": "{'limit': '1m', 'error': 'Total size of serialized results of 2 tasks (1567.4 KiB) is bigger than spark.driver.maxResultSize (1024.0 KiB)'}"
+  },
+  {
+   "name": "on its own, Spark copies a million-row side whose estimate is under the threshold",
+   "ok": true,
+   "detail": "{'join': ['BroadcastHashJoin'], 'walls': [], 'copies': [{'rows': 1030000, 'hash_table_bytes': 41794432}], 'rows_out': 1030000}, estimate 1945250"
+  },
+  {
+   "name": "shuffled hash join: both sides dealt, then hashed, not sorted",
+   "ok": true,
+   "detail": "{'join': ['ShuffledHashJoin'], 'walls': ['hashpartitioning(clinic#9, 200)', 'hashpartitioning(clinic#12, 200)'], 'copies': 0, 'sorts': 0, 'build': ['Right']}"
+  },
+  {
+   "name": "a range condition: a broadcast nested loop join, comparing every pair; same answer as the equal keys",
+   "ok": true,
+   "detail": "{'join': ['BroadcastNestedLoopJoin'], 'walls': [], 'copies': 1, 'sorts': 0, 'build': ['Right']}"
+  },
+  {
+   "name": "over Spark Connect the three plans and their answers are the same",
+   "ok": true,
+   "detail": "{'merged': {'join': ['SortMergeJoin'], 'walls': 2, 'copies': 0}, 'copied': {'join': ['BroadcastHashJoin'], 'walls': 0, 'copies': 1}, 'auto': {'join': ['BroadcastHashJoin'], 'walls': 0, 'copies': 1}, 'rows': [103, 103, 103]}"
+  }
+ ]
+}

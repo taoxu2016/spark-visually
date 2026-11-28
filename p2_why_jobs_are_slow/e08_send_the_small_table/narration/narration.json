@@ -1,0 +1,295 @@
+{
+ "series": "Spark, Visually",
+ "arc": "Part II · Why Jobs Are Slow",
+ "episode": 8,
+ "title": "Send the Small Table",
+ "subtitle": "how two tables meet",
+ "name": "SparkVisually_P2_E08_SendTheSmallTable",
+ "status": "Draft 1: for the second-model review, then the owner's. Not voiced.",
+ "voice": {
+  "engine": "kokoro-onnx v1.0",
+  "name": "am_fenrir",
+  "speed": 0.92,
+  "lang": "en-us",
+  "pause_between_sentences": 0.32,
+  "tail_pad": 0.15
+ },
+ "pronunciations": {},
+ "scenes": [
+  {
+   "id": "S01_ColdOpen",
+   "chapter": null,
+   "segments": [
+    {
+     "id": "s1_1",
+     "visual": "The home shot: the cast's 103 chips in four trays on the benches. On the shelf beside the four files, a fifth: clinics, five cards, one per clinic, each with its region. Each chip needs its clinic's region.",
+     "sentences": [
+      {
+       "text": "Every patient needs one more column: their clinic's region."
+      },
+      {
+       "text": "The patients fill four machines. The regions sit in a small table of five rows. How should the two tables meet?"
+      }
+     ]
+    },
+    {
+     "id": "s1_2",
+     "visual": "Two ways, side by side: both tables dealt across a wall, or the five cards copied to every bench.",
+     "sentences": [
+      {
+       "text": "Spark can deal both tables out by clinic, so that matching rows meet. Or it can copy the small table to every machine, and move no patients at all."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "S02_Title",
+   "chapter": null,
+   "segments": [
+    {
+     "id": "s2_1",
+     "visual": "Series wordmark, Spark, Visually; Part II, Why jobs are slow; the episode title.",
+     "sentences": [
+      {
+       "text": "Welcome to Spark, Visually. Part Two: why jobs are slow."
+      },
+      {
+       "text": "Today: send the small table."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "S03_Deal",
+   "chapter": "Deal both sides",
+   "segments": [
+    {
+     "id": "s3_1",
+     "visual": "Line 2 types: merged = df.join(clinics.hint(\"merge\"), \"clinic\"). Chips and cards drop into bins by clinic; a wall rises on each side; 103 chips cross one, the five cards the other.",
+     "sentences": [
+      {
+       "text": "First, deal both sides, as this hint asks. It's the join from Episode 7's gallery."
+      },
+      {
+       "text": "Every patient row and every clinic row is dealt by clinic across a wall: 103 rows cross one wall, and 5 the other.",
+       "say": "Every patient row and every clinic row is dealt by clinic across a wall: a hundred and three rows cross one wall, and five the other."
+      }
+     ]
+    },
+    {
+     "id": "s3_2",
+     "visual": "After the walls: a task holds a clinic's patients and its card, both sorted by clinic, and the two lists zip together. The plan's nodes: an Exchange and a Sort on each side, then SortMergeJoin.",
+     "sentences": [
+      {
+       "text": "After the walls, each clinic's patients and its row sit in the same task. Spark sorts both sides by clinic, then walks the two lists together, like a zipper."
+      },
+      {
+       "text": "That's a sort-merge join."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "S04_Copy",
+   "chapter": "Copy the small side",
+   "segments": [
+    {
+     "id": "s4_1",
+     "visual": "Line 3 types: copied = df.join(broadcast(clinics), \"clinic\"). A small job reads the five cards up to the driver desk, which builds a hash table. A copy comes down to every bench: one from the driver, the others passed on by benches that already have it.",
+     "sentences": [
+      {
+       "text": "Now copy the small side. The broadcast function asks Spark to send clinics to every machine."
+      },
+      {
+       "text": "A separate job reads its five rows up to the driver, which builds a small lookup table: a hash table."
+      },
+      {
+       "text": "Every machine gets a copy, from the driver or from a machine that already has one."
+      }
+     ]
+    },
+    {
+     "id": "s4_2",
+     "visual": "The chips stay put; each looks up its region in its bench's copy. The wall counter stays at 0, and no patient row moves. The plan: BroadcastExchange, then BroadcastHashJoin.",
+     "sentences": [
+      {
+       "text": "Then each patient row looks up its region where it lies. There's no wall, and not one patient row moves."
+      },
+      {
+       "text": "That's a broadcast hash join."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "S05_Choose",
+   "chapter": "Who decides",
+   "segments": [
+    {
+     "id": "s5_1",
+     "visual": "Line 4 types: auto = df.join(clinics, \"clinic\"), with no hint. Line 5, auto.explain(): BroadcastHashJoin and BroadcastExchange light. Beside the plan: Spark's estimate for clinics, 1,285 bytes, its file's size, against spark.sql.autoBroadcastJoinThreshold, 10485760 bytes (10 MB).",
+     "sentences": [
+      {
+       "text": "With no hint, Spark decides. It estimates each side's size, here from its files: clinics takes 1,285 bytes on disk.",
+       "say": "With no hint, Spark decides. It estimates each side's size, here from its files: clinics takes twelve hundred and eighty-five bytes on disk."
+      },
+      {
+       "text": "That's under the threshold, 10 megabytes by default, so Spark copies it on its own. The plan says so: a broadcast hash join.",
+       "say": "That's under the threshold, ten megabytes by default, so Spark copies it on its own. The plan says so: a broadcast hash join."
+      }
+     ]
+    },
+    {
+     "id": "s5_2",
+     "visual": "Two hint cards: broadcast() forces the copy; .hint(\"merge\") forces the deal. A third card, a full outer join with broadcast asked: SortMergeJoin, a wall on each side.",
+     "sentences": [
+      {
+       "text": "A hint overrides the estimate: broadcast to copy, merge to deal."
+      },
+      {
+       "text": "But a full outer join keeps unmatched rows from both sides, and no single copy can tell which rows matched on another machine. So it deals both, even when asked to copy."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "S06_Race",
+   "chapter": "The race",
+   "segments": [
+    {
+     "id": "s6_1",
+     "visual": "Lines 2 and 3 again, on the cast ten thousand times over: 1,030,000 chips against the same five cards. Deal: 1,030,000 rows cross one wall, 5 the other. Copy: the five rows to each bench, and the 1,030,000 stay put.",
+     "sentences": [
+      {
+       "text": "Now the cast ten thousand times over: just over a million patient rows, against the same five clinic rows."
+      },
+      {
+       "text": "Dealing both sides moves every patient row across a wall: 1,030,000 of them, plus the five.",
+       "say": "Dealing both sides moves every patient row across a wall: a million and thirty thousand of them, plus the five."
+      },
+      {
+       "text": "Copying moves the five rows to each machine, and the million stay where they are."
+      }
+     ]
+    },
+    {
+     "id": "s6_2",
+     "visual": "The rule of thumb, in rows moved: copy, machines times the small side; deal, both sides. On the four benches drawn here: 4 × 5 = 20 rows, against 1,030,005.",
+     "sentences": [
+      {
+       "text": "So copying pays when the small side, times the number of machines, is still far smaller than both sides together."
+      },
+      {
+       "text": "On the four machines drawn here, that's twenty rows against more than a million."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "S07_Backfire",
+   "chapter": "Too big to copy",
+   "segments": [
+    {
+     "id": "s7_1",
+     "visual": "A card: clinics.join(broadcast(big), \"clinic\"), the big side copied. Spark's estimate: 4.3 MB, its size on disk. The copy: 1,030,000 rows, a hash table of 126 MB in memory, on the driver desk and on every bench; every gauge fills.",
+     "sentences": [
+      {
+       "text": "Copying backfires when the copy is big. Here broadcast forces a copy of all 1,030,000 patient rows.",
+       "say": "Copying backfires when the copy is big. Here broadcast forces a copy of all a million and thirty thousand patient rows."
+      },
+      {
+       "text": "On disk they take 4.3 megabytes. As a hash table in memory, 126. The driver collects them first, then every machine holds the whole copy.",
+       "say": "On disk they take four point three megabytes. As a hash table in memory, a hundred and twenty-six. The driver collects them first, then every machine holds the whole copy."
+      }
+     ]
+    },
+    {
+     "id": "s7_2",
+     "visual": "A setting card: spark.driver.maxResultSize = 1m. The same copy fails at the driver desk: \"Total size of serialized results … is bigger than spark.driver.maxResultSize (1024.0 KiB)\". Then a card: big.join(scores, \"patient\"). With no hint, Spark copies scores, 1,030,000 rows: estimate 1.9 MB, hash table 42 MB.",
+     "sentences": [
+      {
+       "text": "With the driver's limit on collected results lowered to one megabyte, the same copy fails, at the driver."
+      },
+      {
+       "text": "And Spark can make a copy this big on its own, because its estimate comes from the size on disk. Join the big table to a table of scores, and the scores, a million rows, looked small enough to copy: every machine got 42 megabytes.",
+       "say": "And Spark can make a copy this big on its own, because its estimate comes from the size on disk. Join the big table to a table of scores, and the scores, a million rows, looked small enough to copy: every machine got forty-two megabytes."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "S08_Others",
+   "chapter": "Two more joins",
+   "segments": [
+    {
+     "id": "s8_1",
+     "visual": "A card: df.join(clinics.hint(\"shuffle_hash\"), \"clinic\"). A wall on each side; in each task, a hash table of the clinic rows instead of two sorted lists. The plan: ShuffledHashJoin, no Sort.",
+     "sentences": [
+      {
+       "text": "Two more joins, briefly. A shuffled hash join deals both sides too, then builds a hash table in each task instead of sorting."
+      }
+     ]
+    },
+    {
+     "id": "s8_2",
+     "visual": "A card: df.join(clinics, df.patient.between(clinics.start, clinics.end)), each clinic's patients by their range of numbers. No key to deal or hash on: BroadcastNestedLoopJoin, every patient against every clinic, 103 × 5 = 515 pairs, and the same 103 rows as the equal keys give.",
+     "sentences": [
+      {
+       "text": "And when the condition isn't an equal key, a range of patient numbers, say, there's nothing to deal or hash on."
+      },
+      {
+       "text": "Spark copies the small side and checks every pair: 515 here. At a million rows, over five million.",
+       "say": "Spark copies the small side and checks every pair: five hundred and fifteen here. At a million rows, over five million."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "S09_Recap",
+   "chapter": "Recap",
+   "segments": [
+    {
+     "id": "s9_1",
+     "visual": "Three recap cards: deal both sides, a wall each, every row moves; copy the small side, no wall, a copy on each machine; Spark picks by estimated size, and a hint overrides.",
+     "sentences": [
+      {
+       "text": "Let's gather it up."
+      },
+      {
+       "text": "To join, Spark can deal both sides by key, or copy the small side to every machine and move nothing else."
+      },
+      {
+       "text": "It copies on its own when a side's estimate is under the threshold and the join allows it, and a hint can force either way. Just make sure the copy really is small."
+      }
+     ]
+    },
+    {
+     "id": "s9_2",
+     "visual": "One clinic's tray towering over the others; the next episode's title: The one slow task.",
+     "sentences": [
+      {
+       "text": "But what if one key holds far more rows than all the rest? Next time: the one slow task."
+      }
+     ]
+    },
+    {
+     "id": "s9_3",
+     "visual": "Series end card with the next episode title.",
+     "sentences": [
+      {
+       "text": "This has been Spark, Visually. Thanks for watching the cluster with us."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

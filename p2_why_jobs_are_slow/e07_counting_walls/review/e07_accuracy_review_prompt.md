@@ -53,7 +53,7 @@ wording in the script's style (short, plain, written to be spoken); your evidenc
 
 ## The episode
 
-Part I, Episode 7: *Counting Walls* (reading a job's cost from its code), module M7 · Counting walls.
+Part II, Episode 7: *Counting Walls* (reading a job's cost from its code), module M7 · Counting walls.
 
 - **Question:** Can you predict a job's cost by reading its code?
 - **Learning objective:** The viewer can classify common operations as narrow or wide, count the shuffles in a pipeline before running it, and remove the avoidable ones.

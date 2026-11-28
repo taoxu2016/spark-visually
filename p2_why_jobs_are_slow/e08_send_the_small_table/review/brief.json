@@ -1,0 +1,49 @@
+{
+ "module": "M8 · Send the small table",
+ "question": "How should two tables meet?",
+ "objective": "The viewer can draw a sort-merge join and a broadcast hash join, choose between them by size, use the broadcast hint, and say when broadcasting backfires.",
+ "core_concept": "A join needs matching keys on the same machine. Either both tables are re-dealt by key and merged in sorted order, or the small one is copied to every executor and the large one never moves.",
+ "focus": "the sort-merge join and the broadcast hash join, the hints that force each, Spark's size estimate against the broadcast threshold, the full outer join's limit, rows moved at scale, a copy too big for memory and the driver's result limit, the shuffled hash join, and a range condition's nested loop",
+ "sources": "from Spark's own plans, SQL metrics and event log,",
+ "misconceptions": [
+  "Broadcast data goes from storage straight to executors. (It is collected to the driver first, then spread.)",
+  "Always broadcast the dimension table. (Size decides, not role.)",
+  "A join always shuffles both sides. (Not with a broadcast, or when both sides are already partitioned by the key.)",
+  "Any join can broadcast either side. (A full outer join cannot use a broadcast hash join, even when asked.)"
+ ],
+ "earlier_episodes": [
+  "Episode 1, Who does the work: the driver runs the notebook's code, plans and schedules; executors read their own files from storage, never through the driver. In a count, each task counts its file's rows and the partial counts go to one final task, which adds them and sends one number (103) to the driver. collect() brings every row to the driver. DataFrame work runs inside the executors; a Python UDF starts Python workers beside each executor.",
+  "Episode 2, Piles of records: a partition, called a pile, is the rows one task processes on one core. Reads cut files into piles; data built in code starts as one pile per core; after a shuffle there are 200 piles by default, unless adaptive execution merges small ones. coalesce merges piles where they stand; repartition re-deals every row. A stage ends when its slowest task ends.",
+  "Episode 3, Nothing happens until you ask: transformations add steps to a plan and run nothing; an action runs the whole plan from storage, in one pass per pile, and every action starts again from storage unless something is cached. Its closing line: a count of the filtered rows was one action, yet Spark ran it as 2 jobs and 2 stages.",
+  "Episode 4, Cut at the walls (written after this episode, which was made first as the pilot): Spark cuts a plan into stages where rows are exchanged; one task per pile; between stages stands a wall, and nothing beyond it starts until everything before it is done; with adaptive execution one action can run as several jobs.",
+  "Episode 5, Everyone sends to everyone: in a shuffle, each map task writes its output into bins by destination on its executor's local disk; after the wall, each reduce task fetches its bin from every map task. Partial aggregation sends one count per clinic per pile instead of every row; at scale that cuts the bytes sharply.",
+  "Episode 6, Say what, not how: DataFrame code and SQL reach the same plan. Analysis resolves names; the optimiser adds checks, keeps only what is needed and reorders what is safe; physical planning hands the read a copy of the filter and the columns it needs, and splits an aggregate around an Exchange. A Python UDF hides its logic.",
+  "Episode 7, Counting walls: narrow steps send each input pile whole to one output pile; wide steps build a wall, a shuffle Exchange in the plan, counted in a plan asked for before a run. Its gallery's join card used .hint(\"merge\") so that both sides were dealt (two walls) and noted that copying the small table instead is Episode 8. Its race was told in rows and bytes across each wall; a step reuses the deal of the step before it on the same key."
+ ],
+ "data": "The cast: 103 simulated patients in five clinics (Alder, Birch, Cedar, Dune, Elm), written as four Parquet files that Spark reads as four piles of 28, 25, 25 and 25 rows; patients are numbered in clinic order. `clinics` is a five-row Parquet table (one file): clinic, region (simulated: North, North, East, South, West), and start and end, the clinic's range of patient numbers. The animation shows a fixed cluster of one driver and four executors with two cores each; the numbers come from one machine in local mode. The race and the backfire use the cast ten thousand times over (1,030,000 rows, Parquet, one file per task that wrote it).",
+ "deliberate_choices": [
+  "The blueprint joins a provider table; the cast's key is `clinic`, so the episode joins a clinics table.",
+  "No times: the sandbox has one CPU and the blueprint's crowd does not exist yet, so the cast ten thousand times over stands in, and the race is told in rows, which are exact.",
+  "The sort-merge join uses .hint(\"merge\"), as Episode 7's join card did: with default settings Spark copies a five-row table.",
+  "Spark's \"data size\" metric means the rows' bytes for a shuffle, but the hash table's memory for a broadcast (HashedRelation.estimatedSize). The two are never compared. The five-row copy's hash table measures 2,098,176 bytes (allocated memory, not rows), so the episode quotes no byte figure for the small copy; it quotes the big copies' hash tables (126 MB and 42 MB) as memory.",
+  "\"From the driver or from a machine that already has one\" follows TorrentBroadcast's documented behaviour; local mode runs one JVM, so the peer fetches are not measured.",
+  "The rule of thumb is the blueprint's formula, said in rows moved; its \"four machines\" are the four benches drawn on screen.",
+  "The backfire lowers spark.driver.maxResultSize to 1 MB, shown on screen, so the failure happens at this size. The task count and size in the error message vary from run to run, so the screen shows the message's fixed part.",
+  "At scale, each plan runs through its own QueryExecution (toRdd().count()), so its SQL metrics can be read back without collecting a million rows to the driver.",
+  "The blueprint's adaptive switch to a broadcast at run time is left to Episode 12, which owns it.",
+  "Plain words on purpose: a pile is a partition, a wall is the boundary between stages (a shuffle Exchange), to deal is to shuffle by key, to copy is to broadcast, the cast is the example data. In the On screen notes, a chip is one record, a card is one clinic row, a tray is a pile as drawn, a bench is an executor, the driver desk is the driver, the shelf is storage."
+ ],
+ "open_questions": [
+  "s4_1: \"Every machine gets a copy, from the driver or from a machine that already has one.\" Accurate for Spark's broadcast as worded?",
+  "s5_2: the reason given for a full outer join dealing both sides. Accurate as worded?",
+  "s7_1: \"As a hash table in memory, 126 [megabytes].\" Is BroadcastExchange's data size a fair measure of what each machine holds?",
+  "s7_2: \"its estimate comes from the size on disk\". Accurate for these Parquet tables, and how would it differ for Delta tables on Databricks?"
+ ],
+ "plan_blocks": [
+  [
+   "explain_auto",
+   "auto.explain(), as printed (the code panel's line 5)"
+  ]
+ ],
+ "omit_keys": []
+}

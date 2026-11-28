@@ -97,7 +97,7 @@ narr = {
  "series": "Spark, Visually", "arc": "Part II · Why Jobs Are Slow", "episode": 7,
  "title": "Counting Walls", "subtitle": "reading a job's cost from its code",
  "name": "SparkVisually_P2_E07_CountingWalls",
- "status": "Script approved by the owner on 28 Nov 2026 (draft 3, revised after two second-model reviews; see review/e07_review_report.md and review/e07_review_report_2.md). Not yet voiced.",
+ "status": "Script approved by the owner on 28 Nov 2026 (draft 3, revised after two second-model reviews; see review/e07_review_report.md and review/e07_review_report_2.md). Voiced with am_fenrir.",
  "voice": {"engine": "kokoro-onnx v1.0", "name": "am_fenrir", "speed": 0.92, "lang": "en-us",
            "pause_between_sentences": 0.32, "tail_pad": 0.15},
  "pronunciations": {},

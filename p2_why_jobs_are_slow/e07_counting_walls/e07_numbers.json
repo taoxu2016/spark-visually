@@ -175,6 +175,36 @@
    50
   ]
  },
+ "trays": {
+  "0": {
+   "Alder": 9,
+   "Birch": 6,
+   "Cedar": 10,
+   "Dune": 2,
+   "Elm": 1
+  },
+  "1": {
+   "Alder": 5,
+   "Birch": 12,
+   "Cedar": 2,
+   "Dune": 3,
+   "Elm": 3
+  },
+  "2": {
+   "Alder": 8,
+   "Birch": 8,
+   "Cedar": 3,
+   "Dune": 3,
+   "Elm": 3
+  },
+  "3": {
+   "Alder": 8,
+   "Birch": 4,
+   "Cedar": 5,
+   "Dune": 4,
+   "Elm": 4
+  }
+ },
  "follow": {
   "code": "df.withColumn(\"n\", F.count(\"*\").over(Window.partitionBy(\"clinic\"))).groupBy(\"clinic\").count()",
   "walls": [
@@ -223,7 +253,7 @@
     "fast": 2,
     "kept": 2
    },
-   "slow": "== Physical Plan ==\nAdaptiveSparkPlan isFinalPlan=true\n+- == Final Plan ==\n   ResultQueryStage 2\n   +- *(3) HashAggregate(keys=[clinic#7], functions=[count(1)])\n      +- AQEShuffleRead coalesced\n         +- ShuffleQueryStage 1\n            +- Exchange hashpartitioning(clinic#7, 200), ENSURE_REQUIREMENTS, [plan_id=1298]\n               +- *(2) HashAggregate(keys=[clinic#7], functions=[partial_count(1)])\n                  +- ShuffleQueryStage 0\n                     +- Exchange RoundRobinPartitioning(200), REPARTITION_BY_NUM, [plan_id=1272]\n                        +- *(1) ColumnarToRow\n                           +- FileScan parquet [clinic#7] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/sv_e07/cast], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<clinic:string>\n+- == Initial Plan ==\n   HashAggregate(keys=[clinic#7], functions=[count(1)])\n   +- Exchange hashpartitioning(clinic#7, 200), ENSURE_REQUIREMENTS, [plan_id=1225]\n      +- HashAggregate(keys=[clinic#7], functions=[partial_count(1)])\n         +- Exchange RoundRobinPartitioning(200), REPARTITION_BY_NUM, [plan_id=1221]\n            +- FileScan parquet [clinic#7] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/sv_e07/cast], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<clinic:string>"
+   "slow": "== Physical Plan ==\nAdaptiveSparkPlan isFinalPlan=true\n+- == Final Plan ==\n   ResultQueryStage 2\n   +- *(3) HashAggregate(keys=[clinic#7], functions=[count(1)])\n      +- AQEShuffleRead coalesced\n         +- ShuffleQueryStage 1\n            +- Exchange hashpartitioning(clinic#7, 200), ENSURE_REQUIREMENTS, [plan_id=1351]\n               +- *(2) HashAggregate(keys=[clinic#7], functions=[partial_count(1)])\n                  +- ShuffleQueryStage 0\n                     +- Exchange RoundRobinPartitioning(200), REPARTITION_BY_NUM, [plan_id=1325]\n                        +- *(1) ColumnarToRow\n                           +- FileScan parquet [clinic#7] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/sv_e07/cast], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<clinic:string>\n+- == Initial Plan ==\n   HashAggregate(keys=[clinic#7], functions=[count(1)])\n   +- Exchange hashpartitioning(clinic#7, 200), ENSURE_REQUIREMENTS, [plan_id=1278]\n      +- HashAggregate(keys=[clinic#7], functions=[partial_count(1)])\n         +- Exchange RoundRobinPartitioning(200), REPARTITION_BY_NUM, [plan_id=1274]\n            +- FileScan parquet [clinic#7] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/sv_e07/cast], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<clinic:string>"
   },
   "connect": {
    "before": [
@@ -238,6 +268,8 @@
    ]
   }
  },
+ "explain_fast": "== Physical Plan ==\nAdaptiveSparkPlan isFinalPlan=false\n+- HashAggregate(keys=[clinic#7], functions=[count(1)])\n   +- Exchange hashpartitioning(clinic#7, 200), ENSURE_REQUIREMENTS, [plan_id=1293]\n      +- HashAggregate(keys=[clinic#7], functions=[partial_count(1)])\n         +- FileScan parquet [clinic#7] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/sv_e07/cast], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<clinic:string>",
+ "explain_kept": "== Physical Plan ==\nAdaptiveSparkPlan isFinalPlan=false\n+- HashAggregate(keys=[clinic#7], functions=[count(1)])\n   +- Exchange hashpartitioning(clinic#7, 200), REPARTITION_BY_COL, [plan_id=1308]\n      +- FileScan parquet [clinic#7] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/sv_e07/cast], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<clinic:string>",
  "walls": {
   "slow": [
    "hashpartitioning(clinic#7, 200)",
@@ -250,7 +282,7 @@
    "hashpartitioning(clinic#7, 200)"
   ]
  },
- "explain_slow": "== Physical Plan ==\nAdaptiveSparkPlan isFinalPlan=false\n+- HashAggregate(keys=[clinic#7], functions=[count(1)])\n   +- Exchange hashpartitioning(clinic#7, 200), ENSURE_REQUIREMENTS, [plan_id=1225]\n      +- HashAggregate(keys=[clinic#7], functions=[partial_count(1)])\n         +- Exchange RoundRobinPartitioning(200), REPARTITION_BY_NUM, [plan_id=1221]\n            +- FileScan parquet [clinic#7] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/sv_e07/cast], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<clinic:string>",
+ "explain_slow": "== Physical Plan ==\nAdaptiveSparkPlan isFinalPlan=false\n+- HashAggregate(keys=[clinic#7], functions=[count(1)])\n   +- Exchange hashpartitioning(clinic#7, 200), ENSURE_REQUIREMENTS, [plan_id=1278]\n      +- HashAggregate(keys=[clinic#7], functions=[partial_count(1)])\n         +- Exchange RoundRobinPartitioning(200), REPARTITION_BY_NUM, [plan_id=1274]\n            +- FileScan parquet [clinic#7] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/sv_e07/cast], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<clinic:string>",
  "race": {
   "cast": {
    "slow": [

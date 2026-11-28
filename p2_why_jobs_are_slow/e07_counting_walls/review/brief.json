@@ -46,6 +46,9 @@
    "slow.explain() after line 5 has run, on classic Spark: the final plan, then the starting plan"
   ]
  ],
- "omit_keys": [],
+ "omit_keys": [
+  "explain_fast",
+  "explain_kept"
+ ],
  "stage": "on draft 3. A first\nreview found six things and a second found three; all were changed, one with a different fix than the reviewer suggested (measured, and explained under Deliberate choices). Check the new wording as closely as the rest."
 }

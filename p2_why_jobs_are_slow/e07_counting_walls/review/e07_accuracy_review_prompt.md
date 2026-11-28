@@ -111,9 +111,9 @@ slow.explain()
 == Physical Plan ==
 AdaptiveSparkPlan isFinalPlan=false
 +- HashAggregate(keys=[clinic#7], functions=[count(1)])
-   +- Exchange hashpartitioning(clinic#7, 200), ENSURE_REQUIREMENTS, [plan_id=1225]
+   +- Exchange hashpartitioning(clinic#7, 200), ENSURE_REQUIREMENTS, [plan_id=1278]
       +- HashAggregate(keys=[clinic#7], functions=[partial_count(1)])
-         +- Exchange RoundRobinPartitioning(200), REPARTITION_BY_NUM, [plan_id=1221]
+         +- Exchange RoundRobinPartitioning(200), REPARTITION_BY_NUM, [plan_id=1274]
             +- FileScan parquet [clinic#7] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/sv_e07/cast], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<clinic:string>
 ```
 
@@ -127,17 +127,17 @@ AdaptiveSparkPlan isFinalPlan=true
    +- *(3) HashAggregate(keys=[clinic#7], functions=[count(1)])
       +- AQEShuffleRead coalesced
          +- ShuffleQueryStage 1
-            +- Exchange hashpartitioning(clinic#7, 200), ENSURE_REQUIREMENTS, [plan_id=1298]
+            +- Exchange hashpartitioning(clinic#7, 200), ENSURE_REQUIREMENTS, [plan_id=1351]
                +- *(2) HashAggregate(keys=[clinic#7], functions=[partial_count(1)])
                   +- ShuffleQueryStage 0
-                     +- Exchange RoundRobinPartitioning(200), REPARTITION_BY_NUM, [plan_id=1272]
+                     +- Exchange RoundRobinPartitioning(200), REPARTITION_BY_NUM, [plan_id=1325]
                         +- *(1) ColumnarToRow
                            +- FileScan parquet [clinic#7] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/sv_e07/cast], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<clinic:string>
 +- == Initial Plan ==
    HashAggregate(keys=[clinic#7], functions=[count(1)])
-   +- Exchange hashpartitioning(clinic#7, 200), ENSURE_REQUIREMENTS, [plan_id=1225]
+   +- Exchange hashpartitioning(clinic#7, 200), ENSURE_REQUIREMENTS, [plan_id=1278]
       +- HashAggregate(keys=[clinic#7], functions=[partial_count(1)])
-         +- Exchange RoundRobinPartitioning(200), REPARTITION_BY_NUM, [plan_id=1221]
+         +- Exchange RoundRobinPartitioning(200), REPARTITION_BY_NUM, [plan_id=1274]
             +- FileScan parquet [clinic#7] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/sv_e07/cast], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<clinic:string>
 ```
 
@@ -175,6 +175,7 @@ Ids, counts and orders are exact; fields in milliseconds come from a one-CPU mac
   {"code": "spark.sql(\"SELECT * FROM cast UNION SELECT * FROM cast\")", "walls": ["hashpartitioning(patient#6, clinic#7, x#8, y#9, 200)"], "broadcasts": 0}
  ],
  "piles": {"cast": [28, 25, 25, 25], "union": [28, 25, 25, 25, 28, 25, 25, 25], "coalesce": [53, 50]},
+ "trays": {"0": {"Alder": 9, "Birch": 6, "Cedar": 10, "Dune": 2, "Elm": 1}, "1": {"Alder": 5, "Birch": 12, "Cedar": 2, "Dune": 3, "Elm": 3}, "2": {"Alder": 8, "Birch": 8, "Cedar": 3, "Dune": 3, "Elm": 3}, "3": {"Alder": 8, "Birch": 4, "Cedar": 5, "Dune": 4, "Elm": 4}},
  "follow": {"code": "df.withColumn(\"n\", F.count(\"*\").over(Window.partitionBy(\"clinic\"))).groupBy(\"clinic\").count()", "walls": ["hashpartitioning(clinic#7, 200)"], "walls_with_deal_up_front": ["hashpartitioning(clinic#7, 200)"]},
  "cached": {"lines": ["d = df.repartition(\"clinic\").cache()", "d.count()", "d.groupBy(\"clinic\").count()"], "walls_above_the_cache": [], "exchange_lines_in_explain": 2, "walls_crossed_by_the_count": []},
  "finer_then_coarser": {"code": "df.groupBy(\"clinic\", \"x\").count().withColumn(\"m\", F.sum(\"count\").over(Window.partitionBy(\"clinic\")))", "without": [{"rows": 72, "bytes": 5512, "tasks": 8}, {"rows": 9, "bytes": 457, "tasks": 1}], "with_deal_up_front": [{"rows": 1030000, "bytes": 1791304, "tasks": 8}]},

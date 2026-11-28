@@ -130,6 +130,10 @@ def main() -> int:
         return [r["count"] for r in tagged("piles", lambda: q.groupBy(F.spark_partition_id().alias("p")).count()
                                             .orderBy("p").collect())]
     pile_sizes = {"cast": piles(df), "union": piles(eval(NARROW[3], ns)), "coalesce": piles(eval(NARROW[4], ns))}
+    # each tray's clinics, read back from Spark, so the scenes draw the chips Spark holds (sv.cast.trays_from_counts)
+    trays = {str(t): {k: 0 for k in NAMES} for t in range(TRAYS)}
+    for r in tagged("setup.trays", lambda: df.withColumn("tray", F.spark_partition_id()).groupBy("tray", "clinic").count().collect()):
+        trays[str(r["tray"])][r["clinic"]] = r["count"]
 
     # S07: a step that follows another on the same key reuses its deal; dealing up front adds nothing here
     follow = {"code": FOLLOW, "walls": walls(plan_of(eval(FOLLOW, ns))),
@@ -161,6 +165,7 @@ def main() -> int:
         tagged("line4", lambda: eval(CODE_ON_SCREEN[3], ns))
     explain_slow = printed.getvalue().strip()
     three = {k: plan_of(ns[k]) for k in ("slow", "fast", "kept")}
+    explain_before = {k: explained(ns[k]) for k in ("fast", "kept")}       # S05's other two plans, before the run
     results = tagged("race.cast", lambda: eval(CODE_ON_SCREEN[4], ns))
     answers = [{r["clinic"]: r["count"] for r in rows} for rows in results]
     check("all three give the same answer", answers[0] == answers[1] == answers[2], str(answers[1]))
@@ -292,8 +297,9 @@ def main() -> int:
                    "note": "local mode: exact plans, walls, jobs, stages, rows and bytes; no durations"},
         "code_on_screen": CODE_ON_SCREEN, "cast": {"patients": PATIENTS, "files": TRAYS, "seed": SEED},
         "answers": answers[1], "narrow": narrow, "wide": wide, "sort_within": sortw, "union_sql": unions,
-        "piles": pile_sizes, "follow": follow, "cached": cached, "finer_then_coarser": finer,
+        "piles": pile_sizes, "trays": trays, "follow": follow, "cached": cached, "finer_then_coarser": finer,
         "explain_after_run": {"classic": {"exchange_lines": after, "slow": after_run["slow"]}, "connect": connect},
+        "explain_fast": explain_before["fast"], "explain_kept": explain_before["kept"],
         "walls": w3, "explain_slow": explain_slow, "race": race, "scale": SCALE,
         "checks": [{"name": n, "ok": ok, "detail": d} for n, ok, d in CHECKS],
     }

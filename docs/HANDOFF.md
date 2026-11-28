@@ -9,9 +9,10 @@ For the next working session (written 28 November 2026). Read this, then `README
   [Review cuts](https://github.com/taoxu2016/spark-visually/releases/tag/review-cuts) release.
 - **Episode 7, Counting Walls** (Part II, blueprint M7) is
   [pull request #2](https://github.com/taoxu2016/spark-visually/pull/2), branch `episode-7`: numbers (28 of 28
-  checks), script **draft 3** (after two second-model reviews; both reports in its `review/` folder), and one Photon
-  caption in S05 that the owner asked for, still to be run on Photon compute before voicing. **Next step: the owner's
-  approval of draft 3**, then voice, scenes, cloud build, merge.
+  checks), script **draft 3, approved** (after two second-model reviews; both reports in its `review/` folder), voiced,
+  scenes in `episode/episode07.py`, and the first 720p cut on the Review cuts release. S05's Photon caption (on screen,
+  not spoken) still needs the exact line from a run on Photon compute; then rebuild the cut. **Next step: the owner's
+  approval of the cut**, then merge.
 - Then Episode 8, **Send the small table** (M8), and on through the blueprint.
 
 ## How an episode is made (the loop that worked)
@@ -74,7 +75,8 @@ The sandbox reaches github.com, api.github.com and release downloads, but not Ac
 - The "crowd" (a wide simulated registry) does not exist; Episodes 5 to 7 use the cast ten thousand times over.
   Several later modules need it: decide its size and columns before Part III.
 - No license chosen yet for the public repo.
-- Episode 7's Photon caption: run `slow.explain()` on Photon compute and copy the exact shuffle line before voicing.
+- Episode 7's Photon caption: run `slow.explain()` on Photon compute and copy the exact shuffle line into the
+  caption (S05, on screen only), then rebuild the cut.
 - For M17: `explain()` of a query on a cached DataFrame also prints the plan that built the cache, so the cache's deal
   shows as Exchange lines although the query builds no wall.
 - Blueprint open decisions (in the doc): crowd sizes, covariate groups, Databricks timings for M12 and M19,

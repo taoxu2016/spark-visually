@@ -18,7 +18,7 @@ shares. The blueprint plans 19 modules in three parts. Every dataset is simulate
 
 | Part II · Why jobs are slow | Status |
 | --- | --- |
-| 7 · Counting Walls | Cut in review (pull request; Review cuts release) |
+| 7 · Counting Walls | Approved and reviewed; cut 3:20 |
 
 The review cuts, built in the cloud from this repository, are on the [Review cuts](../../releases/tag/review-cuts) release.
 

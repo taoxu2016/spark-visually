@@ -2,7 +2,7 @@
 
 Module M7 of the series blueprint: reading a job's cost from its code, by counting its walls. It opens Part II.
 
-**Status: script approved by the owner on 28 November 2026 (draft 3, after two second-model reviews: `review/e07_review_report.md` on draft 1, `review/e07_review_report_2.md` on draft 2). Voiced with am_fenrir; scenes in `episode/episode07.py`. First cut (720p) on the [Review cuts](https://github.com/taoxu2016/spark-visually/releases/tag/review-cuts) release, for the owner's approval.**
+**Status: script approved by the owner (draft 3, after two second-model reviews: `review/e07_review_report.md` on draft 1, `review/e07_review_report_2.md` on draft 2), voiced with am_fenrir (3:03 of speech) and animated; the cut (3:20) is approved. S05's Photon caption, shown but not spoken, awaits the exact line from a run on Photon compute.**
 
 | File | What it is |
 | --- | --- |

@@ -25,19 +25,22 @@
   "The blueprint joins a provider table; the cast's key is `clinic`, so the episode joins a clinics table.",
   "No times: the sandbox has one CPU and the blueprint's crowd does not exist yet, so the cast ten thousand times over stands in, and the race is told in rows, which are exact.",
   "The sort-merge join uses .hint(\"merge\"), as Episode 7's join card did: with default settings Spark copies a five-row table.",
-  "Spark's \"data size\" metric means the rows' bytes for a shuffle, but the hash table's memory for a broadcast (HashedRelation.estimatedSize). The two are never compared. The five-row copy's hash table measures 2,098,176 bytes (allocated memory, not rows), so the episode quotes no byte figure for the small copy; it quotes the big copies' hash tables (126 MB and 42 MB) as memory.",
+  "Spark's \"data size\" metric means the rows' bytes for a shuffle, but the hash table's memory for a broadcast (HashedRelation.estimatedSize). The two are never compared. The five-row copy's hash table measures 2,098,176 bytes (allocated memory, not rows), so the episode quotes no byte figure for the small copy; it quotes the big copies' hash tables (120 MiB and 40 MiB) as memory.",
   "\"From the driver or from a machine that already has one\" follows TorrentBroadcast's documented behaviour; local mode runs one JVM, so the peer fetches are not measured.",
   "The rule of thumb is the blueprint's formula, said in rows moved; its \"four machines\" are the four benches drawn on screen.",
   "The backfire lowers spark.driver.maxResultSize to 1 MB, shown on screen, so the failure happens at this size. The task count and size in the error message vary from run to run, so the screen shows the message's fixed part.",
   "At scale, each plan runs through its own QueryExecution (toRdd().count()), so its SQL metrics can be read back without collecting a million rows to the driver.",
   "The blueprint's adaptive switch to a broadcast at run time is left to Episode 12, which owns it.",
-  "Plain words on purpose: a pile is a partition, a wall is the boundary between stages (a shuffle Exchange), to deal is to shuffle by key, to copy is to broadcast, the cast is the example data. In the On screen notes, a chip is one record, a card is one clinic row, a tray is a pile as drawn, a bench is an executor, the driver desk is the driver, the shelf is storage."
+  "Plain words on purpose: a pile is a partition, a wall is the boundary between stages (a shuffle Exchange), to deal is to shuffle by key, to copy is to broadcast, the cast is the example data. In the On screen notes, a chip is one record, a card is one clinic row, a tray is a pile as drawn, a bench is an executor, the driver desk is the driver, the shelf is storage.",
+  "Sizes are in MiB, as the Spark UI shows them (spoken as megabytes); the threshold, 10485760 bytes, is 10 MiB.",
+  "The result-limit card says the setting is made when the session or cluster starts: spark.conf.set refuses it (CANNOT_MODIFY_CONFIG), classic and over Spark Connect.",
+  "Measured for draft 2: broadcast(clinics) is honoured in inner, left, semi and anti joins and ignored in right and full outer joins; a right outer join copies its left side; a full outer range join copies when asked, as a nested loop; with nothing small enough to copy, an inner range join is a CartesianProduct; a select shrinks an estimate and a filter does not.",
+  "Databricks differences are not captioned (the owner's rule, with one exception in Episode 7), so the first review's Photon note on the sort-merge join is left out."
  ],
  "open_questions": [
-  "s4_1: \"Every machine gets a copy, from the driver or from a machine that already has one.\" Accurate for Spark's broadcast as worded?",
-  "s5_2: the reason given for a full outer join dealing both sides. Accurate as worded?",
-  "s7_1: \"As a hash table in memory, 126 [megabytes].\" Is BroadcastExchange's data size a fair measure of what each machine holds?",
-  "s7_2: \"its estimate comes from the size on disk\". Accurate for these Parquet tables, and how would it differ for Delta tables on Databricks?"
+  "s5_2: \"So with equal keys it deals both, even when asked to copy.\" with the card of which side a copy may be. Accurate as worded?",
+  "s7_2: \"its estimate starts from the size on disk, and a select shrinks it.\" Accurate as worded?",
+  "s4_1: \"Each machine fetches a copy when its first task needs it, from the driver or from a machine that already has one.\" Accurate as worded?"
  ],
  "plan_blocks": [
   [
@@ -45,5 +48,6 @@
    "auto.explain(), as printed (the code panel's line 5)"
   ]
  ],
- "omit_keys": []
+ "omit_keys": [],
+ "stage": "on draft 2. A first\nreview found six things; five were changed, and a Databricks caption is left out under the owner's rule (see Deliberate choices). Check the new wording as closely as the rest."
 }

@@ -2,8 +2,8 @@
 
 You are reviewing the script of one episode of *Spark, Visually*, an animated video series that shows what an Apache
 Spark cluster does when PySpark code runs. Its viewers write PySpark on Databricks but have never watched a job run.
-Another model wrote the script. You are the independent second opinion on technical accuracy, before the series' owner
-reviews it. Review accuracy only, not style or pacing.
+Another model wrote the script. You are the independent second opinion on technical accuracy, on draft 2. A first
+review found six things; five were changed, and a Databricks caption is left out under the owner's rule (see Deliberate choices). Check the new wording as closely as the rest. Review accuracy only, not style or pacing.
 
 ## Ground rules
 
@@ -85,13 +85,17 @@ The cast: 103 simulated patients in five clinics (Alder, Birch, Cedar, Dune, Elm
 - The blueprint joins a provider table; the cast's key is `clinic`, so the episode joins a clinics table.
 - No times: the sandbox has one CPU and the blueprint's crowd does not exist yet, so the cast ten thousand times over stands in, and the race is told in rows, which are exact.
 - The sort-merge join uses .hint("merge"), as Episode 7's join card did: with default settings Spark copies a five-row table.
-- Spark's "data size" metric means the rows' bytes for a shuffle, but the hash table's memory for a broadcast (HashedRelation.estimatedSize). The two are never compared. The five-row copy's hash table measures 2,098,176 bytes (allocated memory, not rows), so the episode quotes no byte figure for the small copy; it quotes the big copies' hash tables (126 MB and 42 MB) as memory.
+- Spark's "data size" metric means the rows' bytes for a shuffle, but the hash table's memory for a broadcast (HashedRelation.estimatedSize). The two are never compared. The five-row copy's hash table measures 2,098,176 bytes (allocated memory, not rows), so the episode quotes no byte figure for the small copy; it quotes the big copies' hash tables (120 MiB and 40 MiB) as memory.
 - "From the driver or from a machine that already has one" follows TorrentBroadcast's documented behaviour; local mode runs one JVM, so the peer fetches are not measured.
 - The rule of thumb is the blueprint's formula, said in rows moved; its "four machines" are the four benches drawn on screen.
 - The backfire lowers spark.driver.maxResultSize to 1 MB, shown on screen, so the failure happens at this size. The task count and size in the error message vary from run to run, so the screen shows the message's fixed part.
 - At scale, each plan runs through its own QueryExecution (toRdd().count()), so its SQL metrics can be read back without collecting a million rows to the driver.
 - The blueprint's adaptive switch to a broadcast at run time is left to Episode 12, which owns it.
 - Plain words on purpose: a pile is a partition, a wall is the boundary between stages (a shuffle Exchange), to deal is to shuffle by key, to copy is to broadcast, the cast is the example data. In the On screen notes, a chip is one record, a card is one clinic row, a tray is a pile as drawn, a bench is an executor, the driver desk is the driver, the shelf is storage.
+- Sizes are in MiB, as the Spark UI shows them (spoken as megabytes); the threshold, 10485760 bytes, is 10 MiB.
+- The result-limit card says the setting is made when the session or cluster starts: spark.conf.set refuses it (CANNOT_MODIFY_CONFIG), classic and over Spark Connect.
+- Measured for draft 2: broadcast(clinics) is honoured in inner, left, semi and anti joins and ignored in right and full outer joins; a right outer join copies its left side; a full outer range join copies when asked, as a nested loop; with nothing small enough to copy, an inner range join is a CartesianProduct; a select shrinks an estimate and a filter does not.
+- Databricks differences are not captioned (the owner's rule, with one exception in Episode 7), so the first review's Photon note on the sort-merge join is left out.
 
 ## Code on screen
 
@@ -146,18 +150,21 @@ Ids, counts and orders are exact; fields in milliseconds come from a one-CPU mac
  "jobs": {"merged": 3, "copied": 2, "auto": 2},
  "copy_stages": [[1, 5], [4, 103]],
  "cast_moved": {"merged": {"join": ["SortMergeJoin"], "walls": [{"rows": 103, "data_size": 4944, "bytes_written": 2568}, {"rows": 5, "data_size": 280, "bytes_written": 450}], "copies": [], "rows_out": 103}, "copied": {"join": ["BroadcastHashJoin"], "walls": [], "copies": [{"rows": 5, "hash_table_bytes": 2098176}], "rows_out": 103}, "auto": {"join": ["BroadcastHashJoin"], "walls": [], "copies": [{"rows": 5, "hash_table_bytes": 2098176}], "rows_out": 103}},
- "estimates": {"clinics": 1285, "cast": 5628, "big": 4279550, "scores": 1945250},
+ "estimates": {"clinics": 1285, "cast": 5628, "big": 4279550, "scores": 1945250, "big, filtered": 4279550},
  "files_on_disk": {"clinics": 1285, "cast": 5628, "big": 4279550},
  "threshold": 10485760,
  "full_outer": {"code": "df.join(broadcast(clinics), \"clinic\", \"full\")", "join": ["SortMergeJoin"], "walls": ["hashpartitioning(clinic#9, 200)", "hashpartitioning(clinic#12, 200)"], "copies": 0, "sorts": 2, "build": []},
  "size_rule_off": {"merged": ["SortMergeJoin"], "copied": ["BroadcastHashJoin"], "auto": ["SortMergeJoin"]},
+ "copy_sides": {"inner": {"join": ["BroadcastHashJoin"], "walls": [], "copies": 1, "sorts": 0, "build": ["Right"]}, "left": {"join": ["BroadcastHashJoin"], "walls": [], "copies": 1, "sorts": 0, "build": ["Right"]}, "left_semi": {"join": ["BroadcastHashJoin"], "walls": [], "copies": 1, "sorts": 0, "build": ["Right"]}, "left_anti": {"join": ["BroadcastHashJoin"], "walls": [], "copies": 1, "sorts": 0, "build": ["Right"]}, "right": {"join": ["SortMergeJoin"], "walls": ["hashpartitioning(clinic#9, 200)", "hashpartitioning(clinic#12, 200)"], "copies": 0, "sorts": 2, "build": []}, "full": {"join": ["SortMergeJoin"], "walls": ["hashpartitioning(clinic#9, 200)", "hashpartitioning(clinic#12, 200)"], "copies": 0, "sorts": 2, "build": []}, "right, left side copied": {"join": ["BroadcastHashJoin"], "walls": [], "copies": 1, "sorts": 0, "build": ["Left"]}},
+ "range_size_rule_off": {"inner": {"join": ["CartesianProduct"], "walls": [], "copies": 0, "sorts": 0, "build": []}, "full, copy asked": {"join": ["BroadcastNestedLoopJoin"], "walls": [], "copies": 1, "sorts": 0, "build": ["Right"]}},
+ "result_limit_set_at_run_time": "CANNOT_MODIFY_CONFIG",
  "scale": 10000,
  "big_moved": {"merged": {"join": ["SortMergeJoin"], "walls": [{"rows": 1030000, "data_size": 49440000, "bytes_written": 5436516}, {"rows": 5, "data_size": 280, "bytes_written": 450}], "copies": [], "rows_out": 1030000}, "copied": {"join": ["BroadcastHashJoin"], "walls": [], "copies": [{"rows": 5, "hash_table_bytes": 2098176}], "rows_out": 1030000}},
- "backfire": {"code": "clinics.join(broadcast(big), \"clinic\")", "plan": {"join": ["BroadcastHashJoin"], "walls": [], "copies": 1, "sorts": 0, "build": ["Right"]}, "moved": {"join": ["BroadcastHashJoin"], "walls": [], "copies": [{"rows": 1030000, "hash_table_bytes": 125829120}], "rows_out": 1030000}, "limited": {"limit": "1m", "error": "Total size of serialized results of 2 tasks (1567.4 KiB) is bigger than spark.driver.maxResultSize (1024.0 KiB)"}},
+ "backfire": {"code": "clinics.join(broadcast(big), \"clinic\")", "plan": {"join": ["BroadcastHashJoin"], "walls": [], "copies": 1, "sorts": 0, "build": ["Right"]}, "moved": {"join": ["BroadcastHashJoin"], "walls": [], "copies": [{"rows": 1030000, "hash_table_bytes": 125829120}], "rows_out": 1030000}, "limited": {"limit": "1m", "error": "Total size of serialized results of 2 tasks (1566.8 KiB) is bigger than spark.driver.maxResultSize (1024.0 KiB)"}},
  "scores": {"code": ["scores = big.select(\"patient\", (F.col(\"x\") + F.col(\"y\")).alias(\"score\"))", "big.join(scores, \"patient\")"], "plan": {"join": ["BroadcastHashJoin"], "walls": [], "copies": 1, "sorts": 0, "build": ["Right"]}, "moved": {"join": ["BroadcastHashJoin"], "walls": [], "copies": [{"rows": 1030000, "hash_table_bytes": 41794432}], "rows_out": 1030000}},
  "shuffle_hash": {"code": "df.join(clinics.hint(\"shuffle_hash\"), \"clinic\")", "join": ["ShuffledHashJoin"], "walls": ["hashpartitioning(clinic#9, 200)", "hashpartitioning(clinic#12, 200)"], "copies": 0, "sorts": 0, "build": ["Right"]},
  "range": {"code": "df.join(clinics, df.patient.between(clinics.start, clinics.end))", "join": ["BroadcastNestedLoopJoin"], "walls": [], "copies": 1, "sorts": 0, "build": ["Right"], "pairs": 515},
- "connect": {"merged": {"join": ["SortMergeJoin"], "walls": 2, "copies": 0}, "copied": {"join": ["BroadcastHashJoin"], "walls": 0, "copies": 1}, "auto": {"join": ["BroadcastHashJoin"], "walls": 0, "copies": 1}, "rows": [103, 103, 103]},
+ "connect": {"merged": {"join": ["SortMergeJoin"], "walls": 2, "copies": 0}, "copied": {"join": ["BroadcastHashJoin"], "walls": 0, "copies": 1}, "auto": {"join": ["BroadcastHashJoin"], "walls": 0, "copies": 1}, "rows": [103, 103, 103], "result_limit_set": "CANNOT_MODIFY_CONFIG"},
  "checks": [
   {"name": "pinned engine: Apache Spark 4.3.0", "ok": true, "detail": "4.3.0"},
   {"name": "all three joins give every patient their clinic's region", "ok": true, "detail": "103 rows"},
@@ -170,16 +177,20 @@ Ids, counts and orders are exact; fields in milliseconds come from a one-CPU mac
   {"name": "copied runs two jobs: one reads the 5 clinic rows for the copy, the other reads the cast's 103 rows", "ok": true, "detail": "{'merged': 3, 'copied': 2, 'auto': 2}, [(1, 5), (4, 103)]"},
   {"name": "Spark's size estimate for clinics is its file's size, far under the broadcast threshold", "ok": true, "detail": "1285 bytes, threshold 10485760"},
   {"name": "a hint overrides Spark's own choice: with the size rule off, auto deals both sides, copied still copies", "ok": true, "detail": "{'merged': ['SortMergeJoin'], 'copied': ['BroadcastHashJoin'], 'auto': ['SortMergeJoin']}"},
+  {"name": "a copy may be only the side whose unmatched rows the join doesn't keep: broadcast(clinics) is honoured in inner, left, semi and anti joins, ignored in right and full outer joins; a right outer join copies its left side", "ok": true, "detail": "{'inner': (['BroadcastHashJoin'], ['Right']), 'left': (['BroadcastHashJoin'], ['Right']), 'left_semi': (['BroadcastHashJoin'], ['Right']), 'left_anti': (['BroadcastHashJoin'], ['Right']), 'right': (['SortMergeJoin'], []), 'full': (['SortMergeJoin'], []), 'right, left side copied': (['BroadcastHashJoin'], ['Left'])}"},
+  {"name": "with nothing small enough to copy, a range join compares every pair with no copy; a full outer range join copies when asked, as a nested loop", "ok": true, "detail": "{'inner': {'join': ['CartesianProduct'], 'walls': [], 'copies': 0, 'sorts': 0, 'build': []}, 'full, copy asked': {'join': ['BroadcastNestedLoopJoin'], 'walls': [], 'copies': 1, 'sorts': 0, 'build': ['Right']}}"},
+  {"name": "spark.driver.maxResultSize can't be changed in a running session, classic or over Spark Connect", "ok": true, "detail": "classic CANNOT_MODIFY_CONFIG, connect CANNOT_MODIFY_CONFIG"},
+  {"name": "an estimate starts from the size on disk: a select shrinks it, a filter does not", "ok": true, "detail": "big 4279550, scores 1945250, filtered 4279550"},
   {"name": "a full outer join copies nothing, even when asked: both sides are dealt", "ok": true, "detail": "{'join': ['SortMergeJoin'], 'walls': ['hashpartitioning(clinic#9, 200)', 'hashpartitioning(clinic#12, 200)'], 'copies': 0, 'sorts': 2, 'build': []}"},
   {"name": "at scale, merged deals all 1,030,000 rows across its wall, plus the 5 clinic rows", "ok": true, "detail": "{'join': ['SortMergeJoin'], 'walls': [{'rows': 1030000, 'data_size': 49440000, 'bytes_written': 5436516}, {'rows': 5, 'data_size': 280, 'bytes_written': 450}], 'copies': [], 'rows_out': 1030000}"},
   {"name": "at scale, copied moves no row across a wall and copies the same 5 clinic rows", "ok": true, "detail": "{'join': ['BroadcastHashJoin'], 'walls': [], 'copies': [{'rows': 5, 'hash_table_bytes': 2098176}], 'rows_out': 1030000}"},
   {"name": "backfire: broadcast() copies the big side, all 1,030,000 rows", "ok": true, "detail": "{'join': ['BroadcastHashJoin'], 'walls': [], 'copies': [{'rows': 1030000, 'hash_table_bytes': 125829120}], 'rows_out': 1030000}"},
   {"name": "its hash table is far bigger in memory than Spark's estimate, which is the size on disk and under the threshold", "ok": true, "detail": "hash table 125829120, estimate 4279550"},
-  {"name": "with spark.driver.maxResultSize at 1 MB, the copy fails as the driver collects it", "ok": true, "detail": "{'limit': '1m', 'error': 'Total size of serialized results of 2 tasks (1567.4 KiB) is bigger than spark.driver.maxResultSize (1024.0 KiB)'}"},
+  {"name": "with spark.driver.maxResultSize at 1 MB, the copy fails as the driver collects it", "ok": true, "detail": "{'limit': '1m', 'error': 'Total size of serialized results of 2 tasks (1566.8 KiB) is bigger than spark.driver.maxResultSize (1024.0 KiB)'}"},
   {"name": "on its own, Spark copies a million-row side whose estimate is under the threshold", "ok": true, "detail": "{'join': ['BroadcastHashJoin'], 'walls': [], 'copies': [{'rows': 1030000, 'hash_table_bytes': 41794432}], 'rows_out': 1030000}, estimate 1945250"},
   {"name": "shuffled hash join: both sides dealt, then hashed, not sorted", "ok": true, "detail": "{'join': ['ShuffledHashJoin'], 'walls': ['hashpartitioning(clinic#9, 200)', 'hashpartitioning(clinic#12, 200)'], 'copies': 0, 'sorts': 0, 'build': ['Right']}"},
   {"name": "a range condition: a broadcast nested loop join, comparing every pair; same answer as the equal keys", "ok": true, "detail": "{'join': ['BroadcastNestedLoopJoin'], 'walls': [], 'copies': 1, 'sorts': 0, 'build': ['Right']}"},
-  {"name": "over Spark Connect the three plans and their answers are the same", "ok": true, "detail": "{'merged': {'join': ['SortMergeJoin'], 'walls': 2, 'copies': 0}, 'copied': {'join': ['BroadcastHashJoin'], 'walls': 0, 'copies': 1}, 'auto': {'join': ['BroadcastHashJoin'], 'walls': 0, 'copies': 1}, 'rows': [103, 103, 103]}"}
+  {"name": "over Spark Connect the three plans and their answers are the same", "ok": true, "detail": "{'merged': {'join': ['SortMergeJoin'], 'walls': 2, 'copies': 0}, 'copied': {'join': ['BroadcastHashJoin'], 'walls': 0, 'copies': 1}, 'auto': {'join': ['BroadcastHashJoin'], 'walls': 0, 'copies': 1}, 'rows': [103, 103, 103], 'result_limit_set': 'CANNOT_MODIFY_CONFIG'}"}
  ]
 }
 ```
@@ -209,17 +220,17 @@ Each clip is one stretch of voiceover. "On screen" describes the animation; "Nar
 
 ### S04 · Copy the small side
 
-- **s4_1**. On screen: Line 3 types: copied = df.join(broadcast(clinics), "clinic"). A small job reads the five cards up to the driver desk, which builds a hash table. A copy comes down to every bench: one from the driver, the others passed on by benches that already have it.
-  Narration: “Now copy the small side. The broadcast function asks Spark to send clinics to every machine. A separate job reads its five rows up to the driver, which builds a small lookup table: a hash table. Every machine gets a copy, from the driver or from a machine that already has one.”
+- **s4_1**. On screen: Line 3 types: copied = df.join(broadcast(clinics), "clinic"). A small job reads the five cards up to the driver desk, which builds a hash table. Each bench fetches a copy when its first task needs it: from the driver, or from a bench that already has one.
+  Narration: “Now copy the small side. The broadcast function asks Spark to send clinics to every machine. A separate job reads its five rows up to the driver, which builds a small lookup table: a hash table. Each machine fetches a copy when its first task needs it, from the driver or from a machine that already has one.”
 - **s4_2**. On screen: The chips stay put; each looks up its region in its bench's copy. The wall counter stays at 0, and no patient row moves. The plan: BroadcastExchange, then BroadcastHashJoin.
   Narration: “Then each patient row looks up its region where it lies. There's no wall, and not one patient row moves. That's a broadcast hash join.”
 
 ### S05 · Who decides
 
-- **s5_1**. On screen: Line 4 types: auto = df.join(clinics, "clinic"), with no hint. Line 5, auto.explain(): BroadcastHashJoin and BroadcastExchange light. Beside the plan: Spark's estimate for clinics, 1,285 bytes, its file's size, against spark.sql.autoBroadcastJoinThreshold, 10485760 bytes (10 MB).
+- **s5_1**. On screen: Line 4 types: auto = df.join(clinics, "clinic"), with no hint. Line 5, auto.explain(): BroadcastHashJoin and BroadcastExchange light. Beside the plan: Spark's estimate for clinics, 1,285 bytes, its file's size, against spark.sql.autoBroadcastJoinThreshold, 10485760 bytes (10 MiB).
   Narration: “With no hint, Spark decides. It estimates each side's size, here from its files: clinics takes 1,285 bytes on disk. That's under the threshold, 10 megabytes by default, so Spark copies it on its own. The plan says so: a broadcast hash join.”
-- **s5_2**. On screen: Two hint cards: broadcast() forces the copy; .hint("merge") forces the deal. A third card, a full outer join with broadcast asked: SortMergeJoin, a wall on each side.
-  Narration: “A hint overrides the estimate: broadcast to copy, merge to deal. But a full outer join keeps unmatched rows from both sides, and no single copy can tell which rows matched on another machine. So it deals both, even when asked to copy.”
+- **s5_2**. On screen: Two hint cards: broadcast() asks for the copy; .hint("merge") asks for the deal. A third card, a full outer join with broadcast asked: SortMergeJoin, a wall on each side. Beneath it, which side a copy may be: inner, left, semi and anti joins, the right side; a right outer join, the left; a full outer join with equal keys, neither.
+  Narration: “A hint overrides the estimate: broadcast asks to copy, merge asks to deal. But a full outer join keeps unmatched rows from both sides, and no single copy can tell which rows matched on another machine. So with equal keys it deals both, even when asked to copy.”
 
 ### S06 · The race
 
@@ -230,22 +241,22 @@ Each clip is one stretch of voiceover. "On screen" describes the animation; "Nar
 
 ### S07 · Too big to copy
 
-- **s7_1**. On screen: A card: clinics.join(broadcast(big), "clinic"), the big side copied. Spark's estimate: 4.3 MB, its size on disk. The copy: 1,030,000 rows, a hash table of 126 MB in memory, on the driver desk and on every bench; every gauge fills.
-  Narration: “Copying backfires when the copy is big. Here broadcast forces a copy of all 1,030,000 patient rows. On disk they take 4.3 megabytes. As a hash table in memory, 126. The driver collects them first, then every machine holds the whole copy.”
-- **s7_2**. On screen: A setting card: spark.driver.maxResultSize = 1m. The same copy fails at the driver desk: "Total size of serialized results … is bigger than spark.driver.maxResultSize (1024.0 KiB)". Then a card: big.join(scores, "patient"). With no hint, Spark copies scores, 1,030,000 rows: estimate 1.9 MB, hash table 42 MB.
-  Narration: “With the driver's limit on collected results lowered to one megabyte, the same copy fails, at the driver. And Spark can make a copy this big on its own, because its estimate comes from the size on disk. Join the big table to a table of scores, and the scores, a million rows, looked small enough to copy: every machine got 42 megabytes.”
+- **s7_1**. On screen: A card: clinics.join(broadcast(big), "clinic"), the big side copied. Spark's estimate: 4.1 MiB, its size on disk. The copy: 1,030,000 rows, a hash table of 120 MiB in memory, on the driver desk and on every bench; every gauge fills.
+  Narration: “Copying backfires when the copy is big. Here broadcast forces a copy of all 1,030,000 patient rows. On disk they take 4.1 megabytes. As a hash table in memory, 120. The driver collects them first, then every machine holds the whole copy.”
+- **s7_2**. On screen: A setting card: spark.driver.maxResultSize = 1m, set when the session or cluster starts, in the Spark config, not with spark.conf.set. The same copy fails at the driver desk: "Total size of serialized results … is bigger than spark.driver.maxResultSize (1024.0 KiB)". Then a card: big.join(scores, "patient"). With no hint, Spark copies scores, 1,030,000 rows: estimate 1.9 MiB, hash table 40 MiB.
+  Narration: “With the driver's limit on collected results lowered to one megabyte, the same copy fails, at the driver. And Spark can make a copy this big on its own, because its estimate starts from the size on disk, and a select shrinks it. Join the big table to a table of scores, and the scores, a million rows, looked small enough to copy: every machine got 40 megabytes.”
 
 ### S08 · Two more joins
 
 - **s8_1**. On screen: A card: df.join(clinics.hint("shuffle_hash"), "clinic"). A wall on each side; in each task, a hash table of the clinic rows instead of two sorted lists. The plan: ShuffledHashJoin, no Sort.
   Narration: “Two more joins, briefly. A shuffled hash join deals both sides too, then builds a hash table in each task instead of sorting.”
 - **s8_2**. On screen: A card: df.join(clinics, df.patient.between(clinics.start, clinics.end)), each clinic's patients by their range of numbers. No key to deal or hash on: BroadcastNestedLoopJoin, every patient against every clinic, 103 × 5 = 515 pairs, and the same 103 rows as the equal keys give.
-  Narration: “And when the condition isn't an equal key, a range of patient numbers, say, there's nothing to deal or hash on. Spark copies the small side and checks every pair: 515 here. At a million rows, over five million.”
+  Narration: “And when the condition isn't an equal key, a range of patient numbers, say, there's nothing to deal or hash on. Spark copies the smaller side, if it can, and checks every pair: 515 here. At a million rows, over five million.”
 
 ### S09 · Recap
 
-- **s9_1**. On screen: Three recap cards: deal both sides, a wall each, every row moves; copy the small side, no wall, a copy on each machine; Spark picks by estimated size, and a hint overrides.
-  Narration: “Let's gather it up. To join, Spark can deal both sides by key, or copy the small side to every machine and move nothing else. It copies on its own when a side's estimate is under the threshold and the join allows it, and a hint can force either way. Just make sure the copy really is small.”
+- **s9_1**. On screen: Three recap cards: deal both sides, a wall each, every row moves; copy the small side, no wall, a copy on each machine; Spark picks by estimated size, and a hint asks, within what the join allows.
+  Narration: “Let's gather it up. To join, Spark can deal both sides by key, or copy the small side to every machine and move nothing else. It copies on its own when a side's estimate is under the threshold, and a hint can ask for either way, within what the join allows. Just make sure the copy really is small.”
 - **s9_2**. On screen: One clinic's tray towering over the others; the next episode's title: The one slow task.
   Narration: “But what if one key holds far more rows than all the rest? Next time: the one slow task.”
 - **s9_3**. On screen: Series end card with the next episode title.
@@ -253,7 +264,6 @@ Each clip is one stretch of voiceover. "On screen" describes the animation; "Nar
 
 ## Open questions
 
-1. s4_1: "Every machine gets a copy, from the driver or from a machine that already has one." Accurate for Spark's broadcast as worded?
-2. s5_2: the reason given for a full outer join dealing both sides. Accurate as worded?
-3. s7_1: "As a hash table in memory, 126 [megabytes]." Is BroadcastExchange's data size a fair measure of what each machine holds?
-4. s7_2: "its estimate comes from the size on disk". Accurate for these Parquet tables, and how would it differ for Delta tables on Databricks?
+1. s5_2: "So with equal keys it deals both, even when asked to copy." with the card of which side a copy may be. Accurate as worded?
+2. s7_2: "its estimate starts from the size on disk, and a select shrinks it." Accurate as worded?
+3. s4_1: "Each machine fetches a copy when its first task needs it, from the driver or from a machine that already has one." Accurate as worded?

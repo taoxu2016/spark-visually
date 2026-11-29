@@ -193,7 +193,8 @@
   "clinics": 1285,
   "cast": 5628,
   "big": 4279550,
-  "scores": 1945250
+  "scores": 1945250,
+  "big, filtered": 4279550
  },
  "files_on_disk": {
   "clinics": 1285,
@@ -225,6 +226,110 @@
    "SortMergeJoin"
   ]
  },
+ "copy_sides": {
+  "inner": {
+   "join": [
+    "BroadcastHashJoin"
+   ],
+   "walls": [],
+   "copies": 1,
+   "sorts": 0,
+   "build": [
+    "Right"
+   ]
+  },
+  "left": {
+   "join": [
+    "BroadcastHashJoin"
+   ],
+   "walls": [],
+   "copies": 1,
+   "sorts": 0,
+   "build": [
+    "Right"
+   ]
+  },
+  "left_semi": {
+   "join": [
+    "BroadcastHashJoin"
+   ],
+   "walls": [],
+   "copies": 1,
+   "sorts": 0,
+   "build": [
+    "Right"
+   ]
+  },
+  "left_anti": {
+   "join": [
+    "BroadcastHashJoin"
+   ],
+   "walls": [],
+   "copies": 1,
+   "sorts": 0,
+   "build": [
+    "Right"
+   ]
+  },
+  "right": {
+   "join": [
+    "SortMergeJoin"
+   ],
+   "walls": [
+    "hashpartitioning(clinic#9, 200)",
+    "hashpartitioning(clinic#12, 200)"
+   ],
+   "copies": 0,
+   "sorts": 2,
+   "build": []
+  },
+  "full": {
+   "join": [
+    "SortMergeJoin"
+   ],
+   "walls": [
+    "hashpartitioning(clinic#9, 200)",
+    "hashpartitioning(clinic#12, 200)"
+   ],
+   "copies": 0,
+   "sorts": 2,
+   "build": []
+  },
+  "right, left side copied": {
+   "join": [
+    "BroadcastHashJoin"
+   ],
+   "walls": [],
+   "copies": 1,
+   "sorts": 0,
+   "build": [
+    "Left"
+   ]
+  }
+ },
+ "range_size_rule_off": {
+  "inner": {
+   "join": [
+    "CartesianProduct"
+   ],
+   "walls": [],
+   "copies": 0,
+   "sorts": 0,
+   "build": []
+  },
+  "full, copy asked": {
+   "join": [
+    "BroadcastNestedLoopJoin"
+   ],
+   "walls": [],
+   "copies": 1,
+   "sorts": 0,
+   "build": [
+    "Right"
+   ]
+  }
+ },
+ "result_limit_set_at_run_time": "CANNOT_MODIFY_CONFIG",
  "scale": 10000,
  "big_moved": {
   "merged": {
@@ -288,7 +393,7 @@
   },
   "limited": {
    "limit": "1m",
-   "error": "Total size of serialized results of 2 tasks (1567.4 KiB) is bigger than spark.driver.maxResultSize (1024.0 KiB)"
+   "error": "Total size of serialized results of 2 tasks (1566.8 KiB) is bigger than spark.driver.maxResultSize (1024.0 KiB)"
   }
  },
  "scores": {
@@ -375,7 +480,8 @@
    103,
    103,
    103
-  ]
+  ],
+  "result_limit_set": "CANNOT_MODIFY_CONFIG"
  },
  "checks": [
   {
@@ -434,6 +540,26 @@
    "detail": "{'merged': ['SortMergeJoin'], 'copied': ['BroadcastHashJoin'], 'auto': ['SortMergeJoin']}"
   },
   {
+   "name": "a copy may be only the side whose unmatched rows the join doesn't keep: broadcast(clinics) is honoured in inner, left, semi and anti joins, ignored in right and full outer joins; a right outer join copies its left side",
+   "ok": true,
+   "detail": "{'inner': (['BroadcastHashJoin'], ['Right']), 'left': (['BroadcastHashJoin'], ['Right']), 'left_semi': (['BroadcastHashJoin'], ['Right']), 'left_anti': (['BroadcastHashJoin'], ['Right']), 'right': (['SortMergeJoin'], []), 'full': (['SortMergeJoin'], []), 'right, left side copied': (['BroadcastHashJoin'], ['Left'])}"
+  },
+  {
+   "name": "with nothing small enough to copy, a range join compares every pair with no copy; a full outer range join copies when asked, as a nested loop",
+   "ok": true,
+   "detail": "{'inner': {'join': ['CartesianProduct'], 'walls': [], 'copies': 0, 'sorts': 0, 'build': []}, 'full, copy asked': {'join': ['BroadcastNestedLoopJoin'], 'walls': [], 'copies': 1, 'sorts': 0, 'build': ['Right']}}"
+  },
+  {
+   "name": "spark.driver.maxResultSize can't be changed in a running session, classic or over Spark Connect",
+   "ok": true,
+   "detail": "classic CANNOT_MODIFY_CONFIG, connect CANNOT_MODIFY_CONFIG"
+  },
+  {
+   "name": "an estimate starts from the size on disk: a select shrinks it, a filter does not",
+   "ok": true,
+   "detail": "big 4279550, scores 1945250, filtered 4279550"
+  },
+  {
    "name": "a full outer join copies nothing, even when asked: both sides are dealt",
    "ok": true,
    "detail": "{'join': ['SortMergeJoin'], 'walls': ['hashpartitioning(clinic#9, 200)', 'hashpartitioning(clinic#12, 200)'], 'copies': 0, 'sorts': 2, 'build': []}"
@@ -461,7 +587,7 @@
   {
    "name": "with spark.driver.maxResultSize at 1 MB, the copy fails as the driver collects it",
    "ok": true,
-   "detail": "{'limit': '1m', 'error': 'Total size of serialized results of 2 tasks (1567.4 KiB) is bigger than spark.driver.maxResultSize (1024.0 KiB)'}"
+   "detail": "{'limit': '1m', 'error': 'Total size of serialized results of 2 tasks (1566.8 KiB) is bigger than spark.driver.maxResultSize (1024.0 KiB)'}"
   },
   {
    "name": "on its own, Spark copies a million-row side whose estimate is under the threshold",
@@ -481,7 +607,7 @@
   {
    "name": "over Spark Connect the three plans and their answers are the same",
    "ok": true,
-   "detail": "{'merged': {'join': ['SortMergeJoin'], 'walls': 2, 'copies': 0}, 'copied': {'join': ['BroadcastHashJoin'], 'walls': 0, 'copies': 1}, 'auto': {'join': ['BroadcastHashJoin'], 'walls': 0, 'copies': 1}, 'rows': [103, 103, 103]}"
+   "detail": "{'merged': {'join': ['SortMergeJoin'], 'walls': 2, 'copies': 0}, 'copied': {'join': ['BroadcastHashJoin'], 'walls': 0, 'copies': 1}, 'auto': {'join': ['BroadcastHashJoin'], 'walls': 0, 'copies': 1}, 'rows': [103, 103, 103], 'result_limit_set': 'CANNOT_MODIFY_CONFIG'}"
   }
  ]
 }

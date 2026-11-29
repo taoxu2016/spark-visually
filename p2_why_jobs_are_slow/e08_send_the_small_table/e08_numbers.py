@@ -90,6 +90,12 @@ def join_of(q):
             "copies": t.count("BroadcastExchange")}
 out = {k: join_of(ns[k]) for k in ("merged", "copied", "auto")}
 out["rows"] = [len(r) for r in eval(lines[5], ns)]
+try:
+    spark.conf.set("spark.driver.maxResultSize", "1m")
+    out["result_limit_set"] = "accepted"
+except Exception as e:
+    m = re.findall(r"\[([A-Z_]+)\]", str(e))
+    out["result_limit_set"] = m[0] if m else type(e).__name__
 spark.stop()
 print("CONNECT_RESULT " + json.dumps(out))
 '''
@@ -221,6 +227,12 @@ def main() -> int:
     spark.conf.set("spark.sql.autoBroadcastJoinThreshold", "-1")
     off = {k: shape(explained(eval(CODE_ON_SCREEN[i].split(" = ", 1)[1], ns)))["join"]
            for i, k in ((1, "merged"), (2, "copied"), (3, "auto"))}
+    # which side a copy may be: never the side whose unmatched rows a join keeps (S05's card, s9_1)
+    sides = {how: shape(explained(eval(f'df.join(broadcast(clinics), "clinic", "{how}")', ns)))
+             for how in ("inner", "left", "left_semi", "left_anti", "right", "full")}
+    sides["right, left side copied"] = shape(explained(eval('broadcast(clinics).join(df, "clinic", "right")', ns)))
+    rng_off = {"inner": shape(explained(eval(RANGE, ns))),
+               "full, copy asked": shape(explained(eval('df.join(broadcast(clinics), df.patient.between(clinics.start, clinics.end), "full")', ns)))}
     spark.conf.unset("spark.sql.autoBroadcastJoinThreshold")
 
     # ---- S06: the race, on the cast ten thousand times over: the same two lines, df bound to the big table
@@ -253,6 +265,12 @@ def main() -> int:
     rng = shape(explained(rq))
     range_answer = sorted((r["patient"], r["region"]) for r in tagged("range", lambda: rq.collect()))
 
+    try:
+        spark.conf.set("spark.driver.maxResultSize", LIMIT)
+        refused = None
+    except Exception as e:                                            # a core setting: fixed when the session starts
+        refused = (re.findall(r"\[([A-Z_]+)\]", str(e)) or [type(e).__name__])[0]
+    est["big, filtered"] = estimate(big.filter(F.col("x") == 1))       # S07: a filter leaves the estimate unchanged
     settings = {k: spark.conf.get(k) for k in ("spark.sql.adaptive.enabled", "spark.sql.shuffle.partitions",
                                                "spark.sql.autoBroadcastJoinThreshold")}
     settings["spark.driver.maxResultSize"] = sc.getConf().get("spark.driver.maxResultSize", "1g")   # unset: the default
@@ -298,6 +316,22 @@ def main() -> int:
           est["clinics"] == files["clinics"] < threshold, f"{est['clinics']} bytes, threshold {threshold}")
     check("a hint overrides Spark's own choice: with the size rule off, auto deals both sides, copied still copies",
           off == {"merged": ["SortMergeJoin"], "copied": ["BroadcastHashJoin"], "auto": ["SortMergeJoin"]}, str(off))
+    check("a copy may be only the side whose unmatched rows the join doesn't keep: broadcast(clinics) is honoured in "
+          "inner, left, semi and anti joins, ignored in right and full outer joins; a right outer join copies its left side",
+          all(sides[h]["join"] == ["BroadcastHashJoin"] and sides[h]["build"] == ["Right"] for h in ("inner", "left", "left_semi", "left_anti"))
+          and sides["right"]["join"] == sides["full"]["join"] == ["SortMergeJoin"]
+          and sides["right, left side copied"]["join"] == ["BroadcastHashJoin"] and sides["right, left side copied"]["build"] == ["Left"],
+          str({h: (v["join"], v["build"]) for h, v in sides.items()}))
+    check("with nothing small enough to copy, a range join compares every pair with no copy; a full outer range join "
+          "copies when asked, as a nested loop",
+          rng_off["inner"]["join"] == ["CartesianProduct"] and not rng_off["inner"]["copies"]
+          and rng_off["full, copy asked"]["join"] == ["BroadcastNestedLoopJoin"], str(rng_off))
+    check("spark.driver.maxResultSize can't be changed in a running session, classic or over Spark Connect",
+          refused == "CANNOT_MODIFY_CONFIG" and connect["result_limit_set"] == "CANNOT_MODIFY_CONFIG",
+          f"classic {refused}, connect {connect['result_limit_set']}")
+    check("an estimate starts from the size on disk: a select shrinks it, a filter does not",
+          est["big"] == files["big"] and est["scores"] < est["big"] and est["big, filtered"] == est["big"],
+          f"big {est['big']}, scores {est['scores']}, filtered {est['big, filtered']}")
     check("a full outer join copies nothing, even when asked: both sides are dealt",
           full["join"] == ["SortMergeJoin"] and len(full["walls"]) == 2 and full["copies"] == 0, str(full))
     bm, bc = big_moved["merged"], big_moved["copied"]
@@ -334,7 +368,8 @@ def main() -> int:
         "clinics": [dict(zip(("clinic", "region", "start", "end"), r)) for r in clinic_rows], "trays": trays,
         "plans_before_run": before, "explain_auto": explain_auto, "jobs": job_counts, "copy_stages": copy_stages,
         "cast_moved": cast_moved, "estimates": est, "files_on_disk": files, "threshold": threshold,
-        "full_outer": {"code": FULL, **full}, "size_rule_off": off, "scale": SCALE, "big_moved": big_moved,
+        "full_outer": {"code": FULL, **full}, "size_rule_off": off, "copy_sides": sides, "range_size_rule_off": rng_off,
+        "result_limit_set_at_run_time": refused, "scale": SCALE, "big_moved": big_moved,
         "backfire": {"code": BACKFIRE, "plan": bf_before, "moved": bf_moved, "limited": backfire_limited},
         "scores": {"code": SCORES, "plan": sq_before, "moved": sq_moved},
         "shuffle_hash": {"code": SHUFFLE_HASH, **shj}, "range": {"code": RANGE, **rng, "pairs": PATIENTS * len(NAMES)},

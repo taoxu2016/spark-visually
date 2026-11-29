@@ -12,8 +12,8 @@ For the next working session (written 28 November 2026). Read this, then `README
   the cut (3:20, on the Review cuts release). One loose end: S05's Photon caption (on screen, not spoken) awaits the
   exact line from a run on Photon compute; then rebuild and republish the cut.
 - **Episode 8, Send the Small Table** (M8) is [pull request #3](https://github.com/taoxu2016/spark-visually/pull/3),
-  branch `episode-8`: numbers (21 of 21 checks) and script **draft 1**. **Next step: the second-model review** (the
-  owner sends the review prompt's raw URL, from the PR description), then the owner's approval, voice, scenes, cut.
+  branch `episode-8`: numbers (25 of 25 checks) and script **draft 2** (after the second-model review; report in its
+  `review/` folder). **Next step: the owner's approval of draft 2** (or a second review round), then voice, scenes, cut.
 
 ## How an episode is made (the loop that worked)
 
